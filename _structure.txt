@@ -1,0 +1,645 @@
+=== launch.pyw ===
+2	import json
+3	import os
+4	import shutil
+5	import subprocess
+6	import sys
+7	import threading
+8	import time
+9	import tkinter as tk
+10	import uuid
+11	from pathlib import Path
+12	from tkinter import font as tkfont
+13	from tkinter import messagebox, ttk
+15	from openpyxl import load_workbook
+41	def _write_gui_log(msg: str):
+177	def _find_python_console() -> str:
+190	def _clamp_font_size(raw) -> int:
+198	def _load_log_font_size() -> int:
+209	def _load_initial_settings() -> dict:
+300	def _parse_int_range(raw: str, label: str, min_v: int, max_v: int) -> int:
+311	def _check_panel_api_sync(
+346	def _sync_panel_mode_sync(
+381	class _PillButton(tk.Canvas):
+384	    def __init__(
+428	    def _calc_width(self) -> int:
+433	    def _redraw(self):
+486	    def _on_enter(self, _event=None):
+491	    def _on_leave(self, _event=None):
+496	    def _on_press(self, _event=None):
+501	    def _on_release(self, event=None):
+511	    def configure(self, **kwargs):
+543	class OctoGUI:
+544	    def __init__(self, root: tk.Tk):
+703	        def add_section(title: str, bg_color: str, fg_color: str = "#1f2328", is_top: bool = False):
+717	        def add_row(label: str, widget_factory):
+727	        def make_manual_takeover_widget(parent):
+765	        def make_panel_toggle_widget(parent):
+799	        def make_panel_manual_actions_widget(parent):
+865	        def make_sms_price_widget(parent):
+901	        def make_panel_mode_combo(parent):
+909	        def make_mode_combo(parent):
+917	        def make_claim_start_combo(parent):
+950	        def make_manual_work_toggle_widget(parent):
+970	        def make_manual_work_mode_combo(parent):
+1021	    def _save_panel_mode_silent(self, mode: str):
+1037	    def _log_gui(self, msg: str):
+1046	    def _update_auto_mode_badge(self, mode: str, synced: bool = False):
+1065	    def _on_panel_mode_changed(self, event=None):
+1079	        def _worker():
+1099	    def on_panel_connect_sync(self):
+1123	        def _worker():
+1134	    def _on_panel_connect_sync_done(self, ok: bool, msg: str, mode: str):
+1148	    def on_check_panel_api(self):
+1165	        def _worker():
+1177	    def _on_check_panel_api_done(self, ok: bool, msg: str):
+1189	    def on_send_claim_accs_direct(self):
+1204	        def _worker():
+1314	    def on_receive_panel_orders_direct(self):
+1330	        def _worker():
+1410	    def _on_toggle_manual_takeover(self):
+1450	    def _sync_stop_recording_button(self):
+1473	    def _on_stop_manual_recording(self):
+1490	    def _close_panel_mode_menu(self, _event=None):
+1500	    def _on_toggle_panel_menu(self):
+1605	        def _on_focus_out(_event=None):
+1624	    def _set_panel_interaction_mode(self, mode: str, announce: bool = True):
+1645	    def _sync_panel_manual_visibility(self):
+1679	    def _sync_manual_work_visibility(self):
+1711	    def _on_toggle_manual_work(self):
+1720	    def _sync_claim_start_visibility(self):
+1731	    def _on_mode_changed(self, event=None):
+1734	    def _on_close(self):
+1752	    def collect_and_validate(self) -> dict:
+1861	    def _sync_excel_set(self, cfg: dict):
+1907	    def _save_log_font_size(self):
+1923	    def _save_settings_silent(self) -> dict:
+1932	    def on_save(self) -> bool:
+1943	    def _apply_log_font_size(self, new_size: int):
+1963	    def _zoom_log(self, delta: int):
+1966	    def _on_log_mousewheel(self, event):
+1975	    def _on_log_ctrl_key(self, event):
+1989	    def _place_log_window(self, win):
+2012	    def _on_log_close(self):
+2030	    def _open_log_window(self):
+2105	    def _schedule_log_refresh(self):
+2117	    def _clear_log(self):
+2134	    def _insert_colored_log_chunk(self, chunk: str):
+2205	    def _update_log_view(self):
+2229	    def _poll_process(self):
+2241	    def _set_running_buttons(self, running: bool):
+2252	    def _on_process_finished(self, returncode: int | None = None, stopped_by_user: bool = False):
+2269	    def on_stop(self):
+2306	    def on_run(self):
+2362	def _enable_hidpi():
+2375	def main():
+=== soft/main.py ===
+2	from concurrent.futures import ThreadPoolExecutor
+3	import random
+4	import signal
+5	import threading
+6	import time
+7	import uuid
+9	from playwright.sync_api import sync_playwright
+10	import requests
+12	import config as C
+13	from excel_db import ExcelDB, Row
+14	from logger import log
+15	from module.auth_module import AuthQRError, run_authorization
+16	from module.brand_module import (
+30	from module.claim_module import (
+36	from module.cookie_robot import run_cookie_farm
+37	from module.error_handler import (
+42	from module.manual_recorder import is_manual_takeover_requested, wait_if_manual_takeover
+43	from module.proxy_manager import prepare_proxy, to_octo_proxy
+44	from octo_api import OctoClient, OctoError
+45	from panel_api import (
+68	def _install_signal_handlers():
+69	    def _on_sig(signum, frame):
+81	def _stop_requested() -> bool:
+85	def _stop_after_thread_requested() -> bool:
+89	def _sleep_interruptible(seconds: float) -> bool:
+99	def _close_extra_browser_tabs(ctx, keep_page, tag: str):
+114	def _minimize_browser_window(ctx, page, tag: str):
+129	def _reopen_fresh_tab(ctx, old_page, tag: str, minimize: bool = False):
+161	def _success_label_for_mode(mode: str) -> str:
+165	def _format_row_summary_label(row: Row) -> str:
+174	def _format_brand_task_summary_label(task: dict) -> str:
+186	def _log_run_summary(
+238	def _finish_row_status(db: ExcelDB, row: Row, mode: str, status: str):
+244	def _prepare_proxy_for_row(
+287	def process_brand_task(task: dict, mode: str, octo: OctoClient, db: ExcelDB, settings: dict, on_step=None, strict_match: bool = False) -> bool:
+545	def process_check_3f_task(task: dict, octo: OctoClient, db: ExcelDB, settings: dict) -> bool | None:
+637	def process_account(row: Row, octo: OctoClient, db: ExcelDB, settings: dict, panel_on_channel=None) -> bool:
+864	def _flush_pending_accounts(panel: PanelClient, store: PanelStateStore):
+899	def _make_panel_channel_sender(panel: PanelClient, store: PanelStateStore):
+901	    def _send_channel(profile_id: str, email: str, meta: dict, tag: str = ""):
+943	def _handle_panel_job(
+1151	def _run_autonomous_mode(settings: dict, db: ExcelDB | None, octo: OctoClient | None):
+1318	def main():
+=== soft/panel_api.py ===
+20	from __future__ import annotations
+22	import csv
+23	import hashlib
+24	import io
+25	import json
+26	import os
+27	import random
+28	import re
+29	import threading
+30	import time
+31	import uuid
+32	from datetime import date, datetime, timezone
+33	from pathlib import Path
+35	import requests
+37	from logger import log
+78	def sanitize_panel_api_key(raw: str) -> str:
+89	def sanitize_panel_id(raw: str) -> str:
+99	def _parse_date_obj(raw_date) -> date:
+149	def parse_date_to_iso(raw_date) -> str:
+154	def format_date_for_panel(raw_date) -> str:
+160	def format_account_line(channel_id: str, has_3f, views, created_raw) -> str:
+188	def is_standard_youtube_channel_id(channel_id: str) -> bool:
+193	def build_channel_sync_item(
+260	def _is_header_line(line: str) -> bool:
+269	def validate_account_line(raw_line: str) -> tuple[str, str]:
+289	def parse_claim_accs_file(path: Path, default_profile_id: str = "test-profile-1") -> tuple[list[dict], list[str]]:
+368	def lookup_profile_email(profile_id: str, excel_path: Path | None = None) -> str:
+407	def lookup_channel_meta(
+489	def parse_panel_job(job: dict) -> dict:
+542	def format_panel_csv_line(
+562	def _task_to_info(task: dict) -> dict:
+575	def format_brand1_line(job: dict, claim_accs_path: Path | None = None, excel_path: Path | None = None) -> tuple[str, dict]:
+583	def format_brand2_line(job: dict, claim_accs_path: Path | None = None, excel_path: Path | None = None) -> tuple[str, dict]:
+591	def format_check_3f_line(job: dict) -> tuple[str, dict]:
+599	def append_unique_line(fpath: Path, raw_line: str, header: str | None = PANEL_TXT_HEADER) -> bool:
+621	class PanelAPIError(Exception):
+624	    def __init__(self, status: int, detail: str | None = None):
+631	def parse_iso_utc_timestamp(raw) -> float | None:
+649	def make_panel_scope_key(base_url: str, api_key: str) -> str:
+657	def _parse_retry_after(header_val: str | None) -> float | None:
+680	class PanelStateStore:
+686	    def __init__(self, path: Path, scope_key: str = ""):
+702	    def _load(self):
+718	    def _prune_jobs_locked(self):
+735	    def _save_locked(self):
+754	    def _job_key(job_id, attempt: str) -> str:
+757	    def has_attempt(self, job_id, attempt: str) -> bool:
+765	    def mark_attempt(self, job_id, attempt: str):
+774	    def get_job_record(self, job_id, attempt: str) -> dict | None:
+780	    def has_other_attempt_for_job(self, job_id, attempt: str) -> bool:
+793	    def record_job_received(self, job: dict) -> str:
+832	    def mark_job_running(self, job_id, attempt: str):
+850	    def mark_job_result_pending(self, job: dict, outcome: str, *, has_3f=None):
+876	    def mark_job_finished(self, job_id, attempt: str, final_state: str):
+893	    def list_pending_results(self) -> list[dict]:
+902	    def list_received_jobs(self) -> list[dict]:
+911	    def add_pending_accounts(
+937	    def remove_pending_accounts(self, event_id: str):
+947	    def list_pending_accounts(self) -> list[dict]:
+951	    def get_or_create_claim_request_id(self) -> str:
+960	    def clear_claim_request_id(self):
+967	class PanelClient:
+970	    def __init__(self, api_key: str, base_url: str = DEFAULT_PANEL_URL):
+981	    def close(self):
+987	    def _call(self, method: str, path: str, *, text: bool = False, retries: int = 0, deadline_ts: float | None = None, **kwargs):
+1040	    def get_mode(self) -> str:
+1044	    def check_connection(self) -> dict:
+1049	    def set_mode(self, mode: str) -> str:
+1059	    def heartbeat(self, stopped: bool = False, accepting: bool | None = None) -> dict:
+1063	    def get_inventory_channels(self, page: int = 0) -> dict:
+1067	    def get_inventory_profiles(self, page: int = 0) -> dict:
+1071	    def register_profile(self, profile_id: str, email: str) -> dict:
+1090	    def send_accounts(self, profile_id: str, event_id: str, lines: list[str] | str, *, full: bool = False) -> dict:
+1112	    def sync_channels(self, profile_id: str, event_id: str, channels: list[dict], *, full: bool = False) -> dict:
+1145	    def claim_job(self, request_id: str) -> dict | None:
+1151	    def _report_command(self, job: dict, action: str, *, deadline_ts: float | None = None, **data) -> dict:
+1164	    def renew(self, job: dict, *, deadline_ts: float | None = None) -> dict:
+1167	    def progress(self, job: dict, step: str, owner_name: str | None = None, *, deadline_ts: float | None = None) -> dict:
+1173	    def result(self, job: dict, outcome: str, *, has_3f=None, deadline_ts: float | None = None) -> dict:
+1185	    def test_claim(self, mode: str) -> dict | None:
+1191	    def test_accounts(self) -> dict:
+1199	    def test_result(self, job_id: str, line: str) -> dict:
+1202	    def test_poll_once(self, mode: str, upload_accounts: bool = False) -> dict:
+1225	class HeartbeatThread:
+1228	    def __init__(self, client: PanelClient, interval_sec: float = 30.0):
+1236	    def get_state(self) -> dict:
+1244	    def send_once(self, stopped: bool = False) -> dict | None:
+1261	    def _run(self):
+1265	    def start(self):
+1270	    def stop(self, notify_stopped: bool = True):
+1281	class LeaseRenewer:
+1284	    def __init__(self, client: PanelClient, job: dict, interval_sec: float = 50.0):
+1295	    def deadline_ts(self) -> float | None:
+1299	    def is_expired(self) -> bool:
+1308	    def _run(self):
+1335	    def start(self):
+1339	    def stop(self):
+1348	def submit_panel_result(
+1383	def flush_pending_results(panel: PanelClient, store: PanelStateStore) -> int:
+1428	def drain_panel_orders_to_txt(
+=== soft/octo_api.py ===
+2	import copy
+3	import threading
+4	import time
+6	import requests
+8	from logger import log
+11	class OctoError(Exception):
+15	class OctoClient:
+16	    def __init__(self, cloud_url: str, local_url: str, api_key: str, delay: float = 0.6):
+39	    def _cloud_req(self, method: str, path: str, params=None, body=None, timeout: int = 45):
+73	    def _local_req(self, method: str, path: str, body=None, timeout: int = 90):
+90	    def check_connection(self):
+100	    def _looks_like_uuid(raw: str) -> bool:
+106	    def resolve_template(self, template_name: str) -> tuple[str, str]:
+173	    def find_template_uuid(self, template_name: str) -> str:
+180	    def _strip_none_recursive(obj):
+194	    def get_donor_profile(self, donor_profile_id: str, tag: str = "") -> dict:
+248	    def _build_create_body_from_donor(
+302	    def ensure_folder(self, folder_name: str) -> str | None:
+327	    def get_profile_details(self, uuid: str) -> dict:
+334	    def _fetch_profiles_page(self, page: int, search: str | None = None) -> list[dict]:
+349	    def _resolve_profile_title_and_data(self, p: dict) -> tuple[str, dict]:
+390	    def _normalize_uuid(raw_id: str) -> str:
+397	    def _find_profile_by_id_status(self, profile_id: str, tag: str = "") -> tuple[dict | None, str]:
+452	    def find_profile_by_id(self, profile_id: str, tag: str = "") -> dict | None:
+457	    def find_profile_by_title(self, title: str) -> dict | None:
+462	    def find_all_profiles_by_title(self, title: str) -> list[dict]:
+501	    def find_existing_profile(
+545	    def apply_profile_updates(
+590	    def create_new_profile(
+648	    def create_or_update_profile(
+774	    def find_proxy_by_title(self, proxy_title: str) -> dict | None:
+812	    def add_tag_to_profile(self, uuid: str, tag_name: str, log_prefix: str = ""):
+840	    def start_profile(self, uuid: str, headless: bool = False) -> str:
+851	    def stop_profile(self, uuid: str):
+=== soft/excel_db.py ===
+2	import threading
+3	import time
+4	from dataclasses import dataclass
+6	from openpyxl import load_workbook
+7	from openpyxl.styles import Alignment
+8	from openpyxl.utils import column_index_from_string
+10	import config as C
+11	from logger import log
+110	def set_centered_cell(ws, row_idx: int, col_1based: int, value, number_format: str | None = None):
+121	class Row:
+142	    def level(self) -> str:
+146	    def level(self, value: str):
+150	def _cell(values, idx: int) -> str:
+155	def _hidden_col_indices(ws) -> set[int]:
+174	def _resolve_visible_cols(ws, field_keys: tuple[str, ...]) -> dict[str, int]:
+187	def _resolve_cols_by_header(ws, aliases: dict[str, str], fallback_keys: tuple[str, ...], required: tuple[str, ...]) -> dict[str, int]:
+214	class ExcelDB:
+215	    def __init__(self, path):
+234	    def _row_from_values(self, excel_row: int, values) -> Row:
+262	    def enabled_rows(self) -> list[Row]:
+272	    def all_main_rows(self) -> list[Row]:
+285	    def find_main_row_by_profile_id(self, profile_id: str) -> Row | None:
+295	    def find_main_row_by_gmail(self, gmail: str) -> Row | None:
+305	    def set_profile_id(self, row: Row, profile_id: str):
+317	    def set_mode(self, row: Row, mode: str):
+331	    def set_status(self, row: Row, status: str):
+341	    def set_security_info(self, row: Row, info: dict):
+360	    def save(self) -> bool:
+=== soft/logger.py ===
+2	import threading
+3	import time
+5	import config as C
+10	def log(msg: str):
+=== soft/module/cookie_robot.py ===
+9	import random
+10	import threading
+11	import time
+12	from urllib.parse import urlparse
+14	import config as C
+15	from logger import log
+16	from module.popup_handler import handle_consent_and_popups
+28	def load_web_urls() -> list[str]:
+46	def build_unique_route(urls: list[str], count: int) -> list[str]:
+90	def _is_real_page_loaded(page, target_url: str) -> bool:
+99	def _short_err(err: Exception) -> str:
+109	def _safe_stop_tab(tab):
+116	def _start_nonblocking_nav(tab, url: str) -> bool:
+131	def _probe_tab_state(tab) -> dict | None:
+151	def _reset_slot_tab(ctx, slot: dict, main_page):
+173	def _run_cookie_farm_single_tab(page, route: list[str], tag: str) -> int:
+194	def run_cookie_farm(page, settings: dict, tag: str) -> bool:
+=== soft/module/auth_module.py ===
+8	import base64
+9	import email.utils
+10	import hashlib
+11	import hmac
+12	import random
+13	import re
+14	import struct
+15	import threading
+16	import time
+18	import requests
+19	from playwright.sync_api import TimeoutError as PWTimeout
+21	import config as C
+22	from logger import log
+23	from module.error_handler import raise_if_network_error_page
+24	from module.humanizer import human_browse_page, human_click, human_roam_mouse, human_type_into
+25	from module.manual_recorder import is_manual_takeover_requested, wait_if_manual_takeover
+26	from module.popup_handler import handle_consent_and_popups, is_google_interstitial_url
+27	from module.sms_manager import SmsClient, SmsError
+34	class AuthQRError(Exception):
+39	def _is_valid_base32_secret(candidate: str) -> bool:
+53	def _mask_secret(secret: str) -> str:
+60	def parse_account_credentials(account_cell: str) -> tuple[str, str, str, str, str]:
+107	def get_synced_utc_timestamp(tag: str = "") -> float:
+138	def generate_totp(secret: str, now_ts: float | None = None) -> str:
+165	def wait_and_generate_fresh_totp(
+202	def type_totp_code_clean(page, otp_inp, code: str):
+229	def is_totp_wrong_code_visible(page) -> bool:
+242	def _first_visible(locator):
+257	def _is_captcha(page) -> bool:
+267	def _beep():
+275	def _wait_captcha_if_any(page, tag: str, settings: dict):
+303	def _close_extra_tabs(ctx, keep_page, tag: str):
+318	def _dismiss_passkey_or_banners(page, tag: str) -> bool:
+354	def _detect_qr_or_hard_block(page):
+385	def _is_logged_out_google_page(page) -> bool:
+398	def _check_already_signed_in(page, expected_login: str, tag: str) -> bool:
+451	def _find_card_action_buttons_lang_free(page):
+492	def _click_next_button(page):
+510	def _try_switch_to_totp_if_needed(page, tag: str) -> bool:
+551	def _find_phone_challenge_input(page):
+563	def _find_sms_code_input(page):
+571	def _is_phone_input_error_visible(page) -> bool:
+587	def _handle_google_phone_sms_challenge(page, settings: dict, tag: str, max_attempts: int = 4) -> bool:
+706	def _click_identifier_next_lang_free(page):
+715	def _type_email_verified(page, email_inp, login: str, tag: str):
+744	def _has_explicit_email_error(page) -> bool:
+763	def _wait_email_step_transition(page, timeout_sec: float = 7.0) -> str:
+788	def _wait_for_email_input(page, tag: str, timeout_sec: float = 12.0):
+800	def _submit_google_email_with_recovery(page, login: str, tag: str, settings: dict, max_reloads: int = 2):
+884	def _click_password_next_lang_free(page):
+893	def _type_password_verified(page, pwd_inp, password: str, tag: str):
+920	def _has_explicit_password_error(page) -> bool:
+940	def _wait_password_step_transition(page, timeout_sec: float = 7.0) -> str:
+957	def _submit_google_password_with_recovery(page, password: str, tag: str, settings: dict, max_reloads: int = 2):
+1047	def _perform_google_signin(page, login: str, password: str, recovery_mail: str, totp_secret: str, tag: str, settings: dict):
+1258	def _open_manage_google_account(page, tag: str, settings: dict):
+1302	def _open_security_section(page, tag: str, settings: dict):
+1342	def _extract_security_data(page, fallback_mail: str = "") -> dict:
+1458	def run_authorization(page, row, db, settings: dict, tag: str) -> bool:
+=== soft/module/claim_module.py ===
+18	import copy
+19	import json
+20	import random
+21	import re
+22	import threading
+23	import time
+25	import config as C
+26	from excel_db import set_centered_cell
+27	from logger import log
+28	from module.brand_module import calculate_channel_level, clean_brand_id, duplicate_claimed_to_brand
+29	from module.error_handler import NetworkPageError, raise_if_network_error_page
+30	from module.humanizer import human_click, human_type_into
+31	from module.popup_handler import handle_consent_and_popups
+201	class ClaimNoAccountError(Exception):
+206	def _claim_col(db, key: str, fallback_0based: int) -> int:
+213	def _main_col(db, key: str, fallback_0based: int) -> int:
+220	def _parse_claim_account(raw_acc: str) -> tuple[str, str]:
+233	def _first_visible(locator):
+248	def _get_main_gmail_for_row(db, row) -> str:
+275	def _is_google_login_required(page) -> bool:
+293	def _first_interactable(locator, min_w: float = 20.0, min_h: float = 12.0):
+312	def _find_claim_fields(page):
+347	def _navigate_to_gaia_form_page(pg, tag: str):
+396	def _ensure_gaia_logged_in(page, tag: str):
+415	def _open_gaia_tab(ctx, current_page, tag: str):
+443	def _append_bad_account(raw_account: str, tag: str):
+472	def compact_claim_sheet(db, tag: str = "[Claim]") -> int:
+543	def _build_unique_claim_attempt_plan(count: int) -> list[dict]:
+610	def _normalize_digits(text: str) -> str:
+614	def _parse_int_views(raw_num: str):
+632	def _normalize_date_to_english(raw_date: str) -> str:
+708	def _read_body_text(page) -> str:
+715	def _safe_goto(page, url: str, tag: str = "", timeout: int = 45_000, retries: int = 3):
+747	def _open_youtube_switch_account_menu(info_page, tag: str) -> bool:
+755	    def _wait_avatar(timeout_s: float = 6.0):
+823	def _parse_channels_from_switcher_page(info_page, tag: str) -> list[dict]:
+871	def _list_youtube_channels(info_page, tag: str) -> list[dict]:
+958	def _click_channel_in_open_switch_menu(info_page, target_channel_name: str, tag: str) -> bool:
+1037	def _switch_to_youtube_channel(info_page, target_channel_name: str, tag: str, prefer_switcher_page: bool = False) -> bool:
+1157	def _is_valid_brand_item_name(name: str) -> bool:
+1173	def _list_brand_accounts(info_page, tag: str) -> list[dict]:
+1273	def _click_brand_and_get_id(info_page, target_brand_name: str, tag: str) -> str:
+1316	def _read_excel_claim_known_maps(db, main_gmail: str) -> dict:
+1367	def _select_brand_for_new_channel(
+1422	def _extract_yt_id_from_url_only(url: str) -> str:
+1428	def _extract_yt_id_from_page(page, extra_text: str = "") -> str:
+1454	def _extract_views_and_created_from_text(raw_text: str) -> tuple:
+1495	def _decode_json_str(raw: str) -> str:
+1507	def _walk_json_for_about(obj, max_depth: int = 80) -> tuple:
+1512	    def _pick_text(v) -> str:
+1566	def _extract_about_from_yt_initial_data(info_page) -> tuple:
+1652	def _open_features_get_id_and_3f(info_page, expected_id_yt: str, tag: str) -> tuple[str, int]:
+1691	def check_studio_3f_tristate(info_page, tag: str) -> bool | None:
+1824	def check_channel_3f_tristate(info_page, expected_id_yt: str, tag: str) -> bool | None:
+1859	def _check_studio_3f_on_current_page(info_page, tag: str) -> int:
+1865	def _fetch_about_via_innertube(info_page, id_yt: str, tag: str) -> tuple:
+2010	def _read_about_dialogs_text(info_page) -> str:
+2041	def _find_channel_header_more_button(info_page):
+2068	def _collect_about_views_and_created(info_page, id_yt: str, tag: str) -> tuple[int, str]:
+2082	    def _merge(v_new, c_new):
+2204	def _collect_channel_full_metadata(
+2264	def _collect_post_claim_data(
+2388	def _save_claim_result(
+2469	def _iter_claim_rows(db):
+2497	def _is_claim_success(page, body_text: str) -> bool:
+2528	def _wait_for_claim_response(
+2601	def _find_first_free_claim_row(db) -> int | None:
+2621	def _run_claim_stage_parse(page, row, db, main_gmail: str, active_mode: str, tag: str) -> bool:
+2799	def _prescan_known_from_claim_sheet(db, main_gmail: str) -> tuple[set[str], set[str], set[str], set[str], list[str], list[str]]:
+2845	def run_claim(page, row, settings: dict, tag: str) -> bool:
+=== soft/module/brand_module.py ===
+16	import csv
+17	import datetime
+18	import io
+19	import random
+20	import re
+21	import threading
+22	import time
+24	import config as C
+25	from excel_db import set_centered_cell
+26	from logger import log
+27	from module.auth_module import (
+39	from module.error_handler import raise_if_network_error_page
+40	from module.humanizer import human_click, human_type_into
+41	from module.popup_handler import handle_consent_and_popups
+70	def _is_panel_txt_header_line(line: str) -> bool:
+75	def _parse_csv_colon_line(raw_line: str) -> list[str] | None:
+85	def _load_panel_5col_tasks(fpath, *, mode_label: str, require_email: bool, forbid_email: bool = False, legacy: bool = False) -> list[dict]:
+172	def load_brand1_tasks(path=None, *, legacy: bool = False) -> list[dict]:
+184	def load_brand2_tasks(path=None, *, legacy: bool = False) -> list[dict]:
+197	def load_check_3f_tasks(path=None) -> list[dict]:
+208	def append_brand_task_line(fpath, raw_line: str, tag: str = "", header: str | None = PANEL_TXT_HEADER) -> bool:
+236	def remove_brand_task_line(fpath, raw_line: str, tag: str = ""):
+259	def _brand_col(db, key: str, fallback_0based: int | None) -> int | None:
+271	def generate_next_local_id(
+303	def _claim_col(db, key: str, fallback_0based: int) -> int:
+309	def clean_brand_id(raw) -> str:
+332	def _parse_bool_3f(val) -> bool:
+341	def _parse_views_int(val) -> int | None:
+352	def _extract_date_parts(raw_date: str) -> tuple[int | None, int | None, int | None]:
+389	def format_date_ddmmyyyy(raw_date: str) -> str:
+401	def calculate_channel_level(created: str, f3, views) -> str:
+445	def format_utc3_now(now_utc3: datetime.datetime | None = None) -> str:
+452	def parse_utc3_date(raw: str, now_utc3: datetime.datetime | None = None) -> datetime.datetime | None:
+493	def days_since_utc3(raw: str, now_utc3: datetime.datetime | None = None) -> float | None:
+502	def duplicate_claimed_to_brand(
+606	def _first_visible(locator):
+621	def _get_claim_lookup(db) -> list[dict]:
+659	def _find_matching_claim_item(claim_items: list[dict], channel: str, id_brand: str, main_gmail: str) -> dict | None:
+685	def _iter_brand_rows(db) -> list[dict]:
+729	def find_brand_row_strict(
+775	def find_brand_row_by_channel(db, channel_id: str) -> dict | None:
+790	def _update_claim_mode(db, claim_row_idx: int | None, mode_name: str, tag: str):
+803	def update_brand_row(db, row_idx: int, fields: dict, tag: str):
+839	def _clear_brand_row(db, row_idx: int, tag: str):
+878	def _get_visible_dialogs(page) -> list:
+899	def _get_top_dialog(page):
+905	def _get_permissions_dialog(page):
+921	def _find_visible_email_input_in_scope(scope, min_y: float = 0.0):
+946	def _get_add_users_dialog(page):
+958	def _wait_add_users_dialog_and_email_input(page, perm_dlg, invite_icon, tag: str, timeout_sec: float = 15.0):
+1015	def _extract_self_profile_names(page) -> list[str]:
+1058	def _click_manage_permissions(page, tag: str) -> bool:
+1125	def _is_permissions_dialog_open(page) -> bool:
+1144	def _needs_brand_reauth(page) -> bool:
+1165	def _reauth_brand_if_needed(page, password: str, totp_secret: str, target_url: str, tag: str, settings: dict):
+1273	def _open_manage_permissions_dialog(page, id_brand: str, password: str, totp_secret: str, tag: str, settings: dict):
+1337	def _read_permission_rows(page) -> list[dict]:
+1410	def _get_dialog_footer_buttons(dialog_el) -> list[dict]:
+1456	def _click_dialog_footer_button(page, dialog_el, which: str = "last", min_buttons: int = 1) -> bool:
+1471	def _click_done_button(page):
+1486	def _find_invite_header_icon(dlg):
+1511	def _find_role_trigger_in_add_dialog(add_dlg, email_inp):
+1581	def _collect_open_dropdown_options(page, trigger_box: dict | None = None) -> list[dict]:
+1644	def _open_dropdown_and_select_option(
+1733	def _invite_owner_in_dialog(page, gmail_client: str, tag: str):
+1823	def _find_row_locator_in_dialog(page, match_texts: list[str], exclude_texts: list[str] | None = None):
+1860	def _find_open_brand_tab(ctx, id_brand: str):
+1876	def _extract_client_name_from_dialog(page, gmail_client: str, self_names: list[str]) -> str:
+1900	def _find_role_dropdown_in_user_row(row_el):
+1926	def _transfer_primary_owner_in_dialog(page, name_client: str, gmail_client: str, self_names: list[str], tag: str):
+1981	def _click_remove_on_row(page, row_el, tag: str, label: str = ""):
+2026	def _remove_self_from_brand_in_dialog(page, name_client: str, gmail_client: str, self_names: list[str], tag: str):
+2089	def _transfer_primary_and_leave_in_dialog(page, name_client: str, gmail_client: str, self_names: list[str], tag: str):
+2097	def run_brand1_task(
+2239	def run_brand2_task(
+2349	def run_brand1(page, row, settings: dict, tag: str) -> bool:
+2369	def run_brand2(page, row, settings: dict, tag: str) -> bool:
+=== soft/module/sms_manager.py ===
+13	from __future__ import annotations
+15	import re
+16	import threading
+17	import time
+18	from dataclasses import dataclass
+20	import requests
+22	import config as C
+23	from logger import log
+242	class SmsError(Exception):
+248	class SmsActivation:
+256	    def phone_plus(self) -> str:
+261	def extract_sms_code(raw_text: str) -> str | None:
+278	def _normalize_country_key(country_name: str) -> str:
+282	def resolve_country_id(service: str, country_name: str) -> int:
+298	class SmsClient:
+301	    def __init__(
+323	    def from_settings(cls, settings: dict) -> "SmsClient | None":
+335	    def close(self):
+341	    def _greedy_req(self, params: dict) -> str:
+351	    def _osim_req(self, endpoint: str, params: dict | None = None):
+364	    def get_balance(self) -> float:
+375	    def buy_number(
+448	    def get_code(self, act: SmsActivation) -> tuple[str | None, str]:
+487	    def finish_activation(self, act: SmsActivation, tag: str = "") -> bool:
+502	    def cancel_activation(self, act: SmsActivation) -> tuple[bool, str]:
+521	    def _schedule_deferred_cancel(self, act: SmsActivation, tag: str = ""):
+529	        def _worker():
+553	    def cancel_or_defer(self, act: SmsActivation, tag: str = "") -> bool:
+562	    def wait_for_code(self, act: SmsActivation, timeout_sec: float = 30.0, tag: str = "") -> str | None:
+=== soft/module/proxy_manager.py ===
+2	import json
+3	import re
+4	import time
+5	from urllib.parse import quote
+7	import requests
+9	import config as C
+10	from logger import log
+27	def clean(text: str) -> str:
+31	def parse_proxy(text: str, default_type: str = "socks5") -> tuple[str, str, str, str, str]:
+59	def to_octo_proxy(proxy: tuple[str, str, str, str, str]) -> dict:
+74	def _proxy_url(proxy) -> str:
+81	def check_proxy_ip(proxy) -> str:
+88	def _call_rotate_link(api_link: str, tag: str, timeout: float = 60.0) -> bool:
+93	def _extract_rotation_ips(resp_text: str) -> tuple[str | None, str | None]:
+99	    def _first_ipv4(val) -> str | None:
+142	def _call_rotate_link_ex(api_link: str, tag: str, timeout: float = 60.0) -> tuple[bool, dict]:
+174	def rotate_octo_proxy_smart(
+208	def resolve_octo_proxy_ref(octo, proxy_name: str, tag: str = "") -> tuple[dict | None, str | None]:
+233	def prepare_proxy(row, settings: dict, tag: str):
+301	def rotate_ip_after_stream(row, settings: dict, tag: str):
+=== soft/module/humanizer.py ===
+3	import math
+4	import random
+5	import string
+6	import time
+77	def _draw_visual_cursor(page, x: float, y: float, is_click: bool = False, is_mistake: bool = False):
+84	def _smooth_segment(page, x0: float, y0: float, x1: float, y1: float, steps: int, wave_scale: float = 1.0, is_mistake: bool = False, speed: float = 1.0):
+124	def wobbly_move_to(page, target_x: float, target_y: float, allow_mistake: bool = True, speed: float = 1.0):
+174	def human_roam_mouse(page, moves: int = 3):
+188	def human_click(page, locator, speed: float = 1.0):
+224	def _random_typo_char(ch: str) -> str:
+232	def _type_varied_typo(page, text: str, idx: int, kind: str, td_min: int, td_max: int, sp: float) -> bool:
+281	def human_type_text(
+389	def human_type_into(
+414	def human_browse_page(page, seconds: float):
+=== soft/module/popup_handler.py ===
+5	import random
+6	import re
+7	import time
+9	from playwright.sync_api import TimeoutError as PWTimeout
+11	from logger import log
+12	from module.humanizer import human_click
+163	def is_google_interstitial_url(url: str) -> bool:
+173	def _first_visible(locator):
+188	def _has_active_form_inputs(page) -> bool:
+200	def _find_button_by_patterns(page, patterns: list[str], include_accept_submit: bool = False):
+221	def _find_google_consent_accept_lang_free(page):
+243	def _find_google_interstitial_skip_lang_free(page):
+307	def handle_consent_and_popups(page, tag: str = "", fast: bool = False, max_steps: int = 4) -> bool:
+=== soft/module/error_handler.py ===
+3	import datetime
+4	import re
+5	import threading
+7	import config as C
+8	from logger import log
+61	class NetworkPageError(Exception):
+66	def detect_network_error_page(page) -> str | None:
+108	def is_network_error_exception(err: Exception | None) -> bool:
+118	def raise_if_network_error_page(page):
+129	def extract_login(account_cell: str, fallback: str = "unknown") -> str:
+136	def _safe_filename(name: str) -> str:
+140	def capture_error(page, account_cell: str, profile_name: str, reason: str, tag: str):
+=== soft/module/manual_recorder.py ===
+14	from __future__ import annotations
+16	import json
+17	import re
+18	import time
+19	from datetime import datetime, timezone
+20	from pathlib import Path
+22	import config as C
+23	from logger import log
+249	def _mask_url(url: str) -> str:
+253	def is_manual_takeover_requested() -> bool:
+260	def _restore_browser_window(page):
+280	def _safe_screenshot(page, out_path: Path) -> bool:
+288	def _load_default_manual_wait_sec() -> float:
+302	def wait_if_manual_takeover(
+353	    def _active_pages():
